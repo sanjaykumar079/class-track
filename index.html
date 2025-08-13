@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Lab Attendance Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#3182ce" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <link rel="manifest" href="/manifest.json" />
+    <link
+      rel="icon"
+      href="https://via.placeholder.com/192x192.png?text=Icon"
+      type="image/png"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link
+      href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        min-height: 100vh;
+        background: linear-gradient(135deg, #f7fafc, #edf2f7);
+        transition: background 0.2s ease;
+      }
+
+      [data-theme="dark"] {
+        background: linear-gradient(135deg, #2d3748, #1a202c);
+      }
+
+      .theme-toggle {
+        position: fixed;
+        top: 1rem;
+        right: 1rem;
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: #4a5568;
+        z-index: 1001;
+      }
+
+      [data-theme="dark"] .theme-toggle {
+        color: #e2e8f0;
+      }
+
+      .card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      [data-theme="dark"] .card {
+        background: #2d3748;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .btn {
+        padding: 0.25rem 0.75rem;
+        border-radius: 4px;
+        font-size: 0.875rem;
+        border: 1px solid transparent;
+        transition: background-color 0.2s ease, transform 0.1s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .btn-primary {
+        background-color: #3182ce;
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background-color: #2b6cb0;
+        transform: scale(1.05);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      .btn-secondary {
+        background-color: #a0aec0;
+        color: white;
+      }
+
+      .btn-secondary:hover {
+        background-color: #718096;
+        transform: scale(1.05);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      .btn-success {
+        background-color: #48bb78;
+        color: white;
+      }
+
+      .btn-success:hover {
+        background-color: #38a169;
+        transform: scale(1.05);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      .btn-danger {
+        background-color: #f56565;
+        color: white;
+      }
+
+      .btn-danger:hover {
+        background-color: #e53e3e;
+        transform: scale(1.05);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      .btn-image {
+        background-color: #10b981;
+        color: white;
+      }
+
+      .btn-image:hover {
+        background-color: #059669;
+        transform: scale(1.05);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      [data-theme="dark"] .btn-image {
+        background-color: #34d399;
+      }
+
+      [data-theme="dark"] .btn-image:hover {
+        background-color: #10b981;
+      }
+
+      .btn-retake {
+        background-color: #9f7aea;
+        color: white;
+      }
+
+      .btn-retake:hover {
+        background-color: #805ad5;
+        transform: scale(1.05);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      [data-theme="dark"] .btn-retake {
+        background-color: #b794f4;
+      }
+
+      [data-theme="dark"] .btn-retake:hover {
+        background-color: #9f7aea;
+      }
+
+      .btn-delete {
+        background-color: #f56565;
+        color: white;
+      }
+
+      .btn-delete:hover {
+        background-color: #e53e3e;
+        transform: scale(1.05);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      [data-theme="dark"] .btn-delete {
+        background-color: #f87171;
+      }
+
+      [data-theme="dark"] .btn-delete:hover {
+        background-color: #ef4444;
+      }
+
+      [data-theme="dark"] .btn-primary:hover {
+        background-color: #2b6cb0;
+      }
+
+      [data-theme="dark"] .btn-secondary:hover {
+        background-color: #718096;
+      }
+
+      [data-theme="dark"] .btn-success:hover {
+        background-color: #38a169;
+      }
+
+      [data-theme="dark"] .btn-danger:hover {
+        background-color: #e53e3e;
+      }
+
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        animation: fadeIn 0.2s ease;
+      }
+
+      .modal {
+        background: white;
+        padding: 1rem;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        width: 90%;
+        max-width: 350px;
+        text-align: center;
+        animation: slideIn 0.2s ease;
+      }
+
+      [data-theme="dark"] .modal {
+        background: #2d3748;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateY(-15px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      .text-primary {
+        color: #2d3748;
+      }
+
+      [data-theme="dark"] .text-primary {
+        color: #e2e8f0;
+      }
+
+      .students-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(100px, 1fr));
+        gap: 0.25rem;
+        max-height: 250px;
+        overflow-y: auto;
+        padding: 0.5rem;
+        background: #f7fafc;
+        border-radius: 6px;
+        border: 1px solid #e2e8f0;
+      }
+
+      [data-theme="dark"] .students-list {
+        background: #4a5568;
+        border-color: #718096;
+      }
+
+      .students-list label {
+        background: white;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        transition: background 0.2s ease;
+      }
+
+      [data-theme="dark"] .students-list label {
+        background: #2d3748;
+      }
+
+      .students-list label:hover {
+        background: #edf2f7;
+      }
+
+      [data-theme="dark"] .students-list label:hover {
+        background: #4a5568;
+      }
+
+      .result-section {
+        background: #f0fdf4;
+        border-left: 4px solid #48bb78;
+        transition: background 0.2s ease;
+        position: relative;
+      }
+
+      [data-theme="dark"] .result-section {
+        background: #2d3748;
+        border-left-color: #68d391;
+      }
+
+      .roll {
+        padding: 0.25rem 0.5rem;
+        border-radius: 16px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #2d3748;
+      }
+
+      [data-theme="dark"] .roll {
+        color: #e2e8f0;
+      }
+
+      .unselected .roll {
+        color: #742a2a;
+      }
+
+      [data-theme="dark"] .unselected .roll {
+        color: #f87171;
+      }
+
+      .delete-btn {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        background: #f56565;
+        border: none;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.2s ease, transform 0.1s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .delete-btn:hover {
+        background: #e53e3e;
+        transform: scale(1.1);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      }
+
+      [data-theme="dark"] .delete-btn {
+        background: #f87171;
+      }
+
+      [data-theme="dark"] .delete-btn:hover {
+        background: #ef4444;
+      }
+
+      .delete-btn svg {
+        width: 14px;
+        height: 14px;
+        fill: white;
+      }
+
+      .image-header {
+        padding: 0.25rem;
+        background: #f0fdf4;
+        color: #2d3748;
+        font-size: 0.75rem;
+      }
+
+      [data-theme="dark"] .image-header {
+        background: #2d3748;
+        color: #e2e8f0;
+      }
+
+      .headcount-highlight {
+        font-weight: bold;
+        color: #48bb78;
+      }
+
+      [data-theme="dark"] .headcount-highlight {
+        color: #68d391;
+      }
+
+      .attendance-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 0.5rem;
+        background-color: #f7fafc;
+      }
+
+      [data-theme="dark"] .attendance-table {
+        background-color: #4a5568;
+      }
+
+      .attendance-table th,
+      .attendance-table td {
+        border: 1px solid #e2e8f0;
+        padding: 0.25rem 0.5rem;
+        text-align: center;
+        font-size: 0.875rem;
+      }
+
+      [data-theme="dark"] .attendance-table th,
+      [data-theme="dark"] .attendance-table td {
+        border-color: #718096;
+        color: #e2e8f0;
+      }
+
+      .attendance-table th {
+        background-color: #edf2f7;
+        font-weight: 600;
+      }
+
+      [data-theme="dark"] .attendance-table th {
+        background-color: #4a5568;
+      }
+
+      .selected .attendance-table td {
+        background-color: #48bb78;
+        color: white;
+      }
+
+      .unselected .attendance-table td {
+        background-color: #f56565;
+        color: white;
+      }
+
+      .notification {
+        position: fixed;
+        bottom: 1rem;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #48bb78;
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 4px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        display: none;
+        z-index: 2000;
+        text-align: center;
+      }
+
+      [data-theme="dark"] .notification {
+        background-color: #68d391;
+      }
+
+      .notification a {
+        color: white;
+        text-decoration: underline;
+        margin-left: 0.5rem;
+      }
+
+      .notification a:hover {
+        text-decoration: none;
+      }
+
+      .hide-section {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle Theme">
+      🌙
+    </button>
+
+    <main class="max-w-4xl mx-auto my-6 px-3">
+      <div class="card p-4 mb-4">
+        <div class="mb-3">
+          <label
+            for="facultyName"
+            class="block text-sm font-medium text-primary"
+            >Faculty Name:</label
+          >
+          <input
+            type="text"
+            id="facultyName"
+            class="mt-1 block w-full p-1.5 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 text-sm"
+            placeholder="Enter faculty name"
+          />
+        </div>
+
+        <div class="mb-3">
+          <label
+            for="subjectName"
+            class="block text-sm font-medium text-primary"
+            >Subject Name:</label
+          >
+          <input
+            type="text"
+            id="subjectName"
+            class="mt-1 block w-full p-1.5 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 text-sm"
+            placeholder="Enter subject name"
+          />
+        </div>
+
+        <div class="mb-3">
+          <label for="year" class="block text-sm font-medium text-primary"
+            >Select Year:</label
+          >
+          <select
+            id="year"
+            class="mt-1 block w-full p-1.5 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 text-sm"
+          >
+            <option value="">-- Select Year --</option>
+            <option value="2nd">2nd Year</option>
+            <option value="3rd">3rd Year</option>
+            <option value="4th">4th Year</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label for="section" class="block text-sm font-medium text-primary"
+            >Select Section:</label
+          >
+          <select
+            id="section"
+            class="mt-1 block w-full p-1.5 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 text-sm"
+          >
+            <option value="">-- Select Section --</option>
+            <option value="A">Section A</option>
+            <option value="B">Section B</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label for="period" class="block text-sm font-medium text-primary"
+            >Select Period:</label
+          >
+          <select
+            id="period"
+            class="mt-1 block w-full p-1.5 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 text-sm"
+          >
+            <option value="">-- Select Period --</option>
+            <option value="1st">1st Period</option>
+            <option value="2nd">2nd Period</option>
+            <option value="3rd">3rd Period</option>
+            <option value="4th">4th Period</option>
+            <option value="5th">5th Period</option>
+            <option value="6th">6th Period</option>
+          </select>
+        </div>
+
+        <button id="load" class="btn btn-primary w-full">Load Students</button>
+      </div>
+
+      <div
+        class="students-list-container card p-4 mb-4 hidden"
+        id="studentsContainer"
+      >
+        <div
+          id="studentsListHeader"
+          class="text-base font-medium text-primary mb-3"
+        ></div>
+        <div id="students" class="students-list"></div>
+        <button id="submit" class="btn btn-primary w-full mt-3">
+          Submit Attendance
+        </button>
+      </div>
+
+      <div id="results" class="results"></div>
+    </main>
+
+    <div class="max-w-4xl mx-auto my-6 px-3">
+      <div class="card p-4 text-center">
+        <h3 class="text-base font-medium text-primary mb-3">
+          Overall Attendance
+        </h3>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button onclick="downloadOverallPDF()" class="btn btn-success">
+            Download Overall PDF
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal for Attendance Type Selection -->
+    <div class="modal-overlay" id="attendanceModal">
+      <div class="modal">
+        <h3 class="text-base font-medium text-primary mb-3">
+          Select Attendance Type
+        </h3>
+        <div class="flex justify-center gap-2">
+          <button class="btn btn-success" id="markPresent">
+            Mark Presentees
+          </button>
+          <button class="btn btn-danger" id="markAbsent">Mark Absentees</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal for Deleting Students -->
+    <div class="modal-overlay" id="deleteStudentsModal">
+      <div class="modal">
+        <h3
+          class="text-base font-medium text-primary mb-3"
+          id="deleteStudentsModalTitle"
+        ></h3>
+        <div id="deleteStudentsList" class="students-list mb-3"></div>
+        <div class="flex justify-center gap-2">
+          <button class="btn btn-danger" id="submitDeleteStudents">
+            Delete Students
+          </button>
+          <button class="btn btn-secondary" id="cancelDeleteStudents">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal for Adding Students -->
+    <div class="modal-overlay" id="addStudentsModal">
+      <div class="modal">
+        <h3
+          class="text-base font-medium text-primary mb-3"
+          id="addStudentsModalTitle"
+        ></h3>
+        <div id="addStudentsList" class="students-list mb-3"></div>
+        <div class="flex justify-center gap-2">
+          <button class="btn btn-success" id="submitAddStudents">
+            Add Students
+          </button>
+          <button class="btn btn-secondary" id="cancelAddStudents">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="downloadNotification" class="notification">
+      Download completed!
+      <a id="downloadLink" href="#" target="_blank">Click here to view</a>
+    </div>
+
+    <script>
+      const { jsPDF } = window.jspdf;
+      const studentsData = {
+        "2nd": {
+          A: [
+            "24KN1A6101",
+            "24KN1A6102",
+            "24KN1A6103",
+            "24KN1A6104",
+            "24KN1A6105",
+            "24KN1A6106",
+            "24KN1A6107",
+            "24KN1A6108",
+            "24KN1A6109",
+            "24KN1A6110",
+            "24KN1A6111",
+            "24KN1A6112",
+            "24KN1A6114",
+            "24KN1A6115",
+            "24KN1A6116",
+            "24KN1A6117",
+            "24KN1A6118",
+            "24KN1A6119",
+            "24KN1A6120",
+            "24KN1A6121",
+            "24KN1A6122",
+            "24KN1A6123",
+            "24KN1A6124",
+            "24KN1A6125",
+            "24KN1A6126",
+            "24KN1A6127",
+            "24KN1A6128",
+            "24KN1A6129",
+            "24KN1A6130",
+            "24KN1A6131",
+            "24KN1A6132",
+            "24KN1A6133",
+            "24KN1A6134",
+            "24KN1A6135",
+            "24KN1A6136",
+            "24KN1A6137",
+            "24KN1A6138",
+            "24KN1A6139",
+            "24KN1A6140",
+            "24KN1A6141",
+            "24KN1A6142",
+            "24KN1A6143",
+            "24KN1A6144",
+            "24KN1A6145",
+            "24KN1A6146",
+            "24KN1A6147",
+            "24KN1A6148",
+            "24KN1A6149",
+            "24KN1A6150",
+            "24KN1A6151",
+            "24KN1A6152",
+            "24KN1A6153",
+            "24KN1A6154",
+            "24KN1A6155",
+            "24KN1A6156",
+            "24KN1A6157",
+            "24KN1A6158",
+            "24KN1A6159",
+            "24KN1A6160",
+            "24KN1A6161",
+            "24KN1A6162",
+            "24KN1A6163",
+            "24KN1A6164",
+            "24KN1A6165",
+            "24KN1A6166",
+            "24KN1A6167",
+            "24KN1A6168",
+            "25KN5A6101",
+            "25KN5A6102",
+            "25KN5A6103",
+            "25KN5A6104",
+          ],
+          B: [
+            "24KN1A6169",
+            "24KN1A6170",
+            "24KN1A6172",
+            "24KN1A6173",
+            "24KN1A6174",
+            "24KN1A6175",
+            "24KN1A6176",
+            "24KN1A6177",
+            "24KN1A6178",
+            "24KN1A6179",
+            "24KN1A6180",
+            "24KN1A6181",
+            "24KN1A6182",
+            "24KN1A6183",
+            "24KN1A6184",
+            "24KN1A6185",
+            "24KN1A6186",
+            "24KN1A6187",
+            "24KN1A6188",
+            "24KN1A6189",
+            "24KN1A6190",
+            "24KN1A6191",
+            "24KN1A6192",
+            "24KN1A6193",
+            "24KN1A6194",
+            "24KN1A6195",
+            "24KN1A6196",
+            "24KN1A6197",
+            "24KN1A6198",
+            "24KN1A6199",
+            "24KN1A61A0",
+            "24KN1A61A1",
+            "24KN1A61A2",
+            "24KN1A61A4",
+            "24KN1A61A5",
+            "24KN1A61A6",
+            "24KN1A61A7",
+            "24KN1A61A8",
+            "24KN1A61A9",
+            "24KN1A61B0",
+            "24KN1A61B1",
+            "24KN1A61B2",
+            "24KN1A61B3",
+            "24KN1A61B4",
+            "24KN1A61B5",
+            "24KN1A61B6",
+            "24KN1A61B7",
+            "24KN1A61B8",
+            "24KN1A61B9",
+            "24KN1A61C0",
+            "24KN1A61C1",
+            "24KN1A61C2",
+            "24KN1A61C3",
+            "24KN1A61C4",
+            "24KN1A61C5",
+            "24KN1A61C6",
+            "24KN1A61C7",
+            "24KN1A61C8",
+            "24KN1A61C9",
+            "24KN1A61D0",
+            "24KN1A61D1",
+            "24KN1A61D2",
+            "25KN5A6105",
+            "25KN5A6106",
+            "25KN5A6107",
+            "25KN5A6108",
+            "25KN5A6109",
+            "25KN5A6110",
+            "25KN5A6111",
+            "25KN5A6112",
+            "25KN5A6113",
+            "25KN5A6114",
+          ],
+        },
+        "3rd": {
+          A: [
+            "23KN1A6101",
+            "23KN1A6102",
+            "23KN1A6103",
+            "23KN1A6104",
+            "23KN1A6105",
+            "23KN1A6106",
+            "23KN1A6107",
+            "23KN1A6108",
+            "23KN1A6109",
+            "23KN1A6110",
+            "23KN1A6111",
+            "23KN1A6112",
+            "23KN1A6113",
+            "23KN1A6114",
+            "23KN1A6115",
+            "23KN1A6116",
+            "23KN1A6117",
+            "23KN1A6118",
+            "23KN1A6119",
+            "23KN1A6120",
+            "23KN1A6121",
+            "23KN1A6122",
+            "23KN1A6123",
+            "23KN1A6124",
+            "23KN1A6125",
+            "23KN1A6126",
+            "23KN1A6127",
+            "23KN1A6128",
+            "23KN1A6129",
+            "23KN1A6130",
+            "23KN1A6131",
+            "23KN1A6132",
+            "23KN1A6133",
+            "23KN1A6134",
+            "23KN1A6135",
+            "23KN1A6136",
+            "23KN1A6137",
+            "23KN1A6138",
+            "23KN1A6139",
+            "23KN1A6140",
+            "23KN1A6141",
+            "23KN1A6142",
+            "23KN1A6143",
+            "23KN1A6144",
+            "23KN1A6145",
+            "23KN1A6146",
+            "23KN1A6147",
+            "23KN1A6148",
+            "23KN1A6149",
+            "23KN1A6150",
+            "23KN1A6151",
+            "23KN1A6152",
+            "23KN1A6153",
+            "23KN1A6154",
+            "23KN1A6155",
+            "23KN1A6156",
+            "23KN1A6157",
+            "23KN1A6158",
+            "23KN1A6159",
+            "23KN1A6160",
+            "23KN1A6161",
+            "23KN1A6162",
+            "23KN1A6163",
+            "23KN1A6164",
+            "23KN1A6165",
+            "23KN1A6166",
+            "23KN1A6167",
+            "23KN1A6168",
+            "23KN1A6169",
+          ],
+          B: [
+            "23KN1A6170",
+            "23KN1A6171",
+            "23KN1A6172",
+            "23KN1A6173",
+            "23KN1A6174",
+            "23KN1A6175",
+            "23KN1A6176",
+            "23KN1A6177",
+            "23KN1A6178",
+            "23KN1A6179",
+            "23KN1A6180",
+            "23KN1A6181",
+            "23KN1A6182",
+            "23KN1A6184",
+            "23KN1A6185",
+            "23KN1A6186",
+            "23KN1A6187",
+            "23KN1A6188",
+            "23KN1A6189",
+            "23KN1A6190",
+            "23KN1A6191",
+            "23KN1A6192",
+            "23KN1A6193",
+            "23KN1A6194",
+            "23KN1A6195",
+            "23KN1A6197",
+            "23KN1A6198",
+            "23KN1A6199",
+            "23KN1A61A0",
+            "23KN1A61A1",
+            "23KN1A61A2",
+            "23KN1A61A3",
+            "23KN1A61A4",
+            "23KN1A61A5",
+            "23KN1A61A6",
+            "23KN1A61A7",
+            "23KN1A61A8",
+            "23KN1A61A9",
+            "23KN1A61B0",
+            "23KN1A61B1",
+            "23KN1A61B2",
+            "23KN1A61B3",
+            "23KN1A61B4",
+            "23KN1A61B5",
+            "23KN1A61B6",
+            "23KN1A61B7",
+            "23KN1A61B8",
+            "23KN1A61B9",
+            "23KN1A61C0",
+            "23KN1A61C1",
+            "23KN1A61C2",
+            "23KN1A61C3",
+            "23KN1A61C4",
+            "23KN1A61C5",
+            "23KN1A61C7",
+            "23KN1A61C8",
+            "23KN1A61C9",
+            "23KN1A61D0",
+            "23KN1A61D1",
+            "24KN5A6101",
+            "24KN5A6102",
+            "24KN5A6103",
+            "24KN5A6104",
+            "24KN5A6105",
+            "24KN5A6106",
+            "24KN5A6107",
+            "24KN5A6108",
+            "24KN5A6109",
+            "24KN5A6110",
+            "24KN5A6111",
+            "24KN5A6112",
+            "24KN5A6113",
+          ],
+        },
+        "4th": {
+          A: [
+            "22KN1A6101",
+            "22KN1A6102",
+            "22KN1A6103",
+            "22KN1A6104",
+            "22KN1A6105",
+            "22KN1A6106",
+            "22KN1A6107",
+            "22KN1A6108",
+            "22KN1A6109",
+            "22KN1A6110",
+            "22KN1A6111",
+            "22KN1A6112",
+            "22KN1A6113",
+            "22KN1A6114",
+            "22KN1A6115",
+            "22KN1A6116",
+            "22KN1A6117",
+            "22KN1A6118",
+            "22KN1A6119",
+            "22KN1A6120",
+            "22KN1A6121",
+            "22KN1A6122",
+            "22KN1A6123",
+            "22KN1A6124",
+            "22KN1A6125",
+            "22KN1A6126",
+            "22KN1A6127",
+            "22KN1A6128",
+            "22KN1A6129",
+            "22KN1A6130",
+            "22KN1A6131",
+            "22KN1A6132",
+            "22KN1A6133",
+            "22KN1A6134",
+            "22KN1A6135",
+            "22KN1A6136",
+            "22KN1A6137",
+            "22KN1A6138",
+            "22KN1A6139",
+            "22KN1A6140",
+            "22KN1A6141",
+            "22KN1A6142",
+            "22KN1A6143",
+            "22KN1A6144",
+            "22KN1A6145",
+            "22KN1A6146",
+            "22KN1A6147",
+            "22KN1A6148",
+            "22KN1A6149",
+            "22KN1A6150",
+            "22KN1A6151",
+            "22KN1A6152",
+            "22KN1A6153",
+            "22KN1A6154",
+            "22KN1A6155",
+            "22KN1A6156",
+            "22KN1A6157",
+            "22KN1A6158",
+            "22KN1A6159",
+            "22KN1A6160",
+            "22KN1A6161",
+            "22KN1A6162",
+            "22KN1A6163",
+            "22KN1A6164",
+            "22KN1A6165",
+            "23KN5A6101",
+            "23KN5A6102",
+            "23KN5A6103",
+            "23KN5A6104",
+            "23KN5A6105",
+            "23KN5A6106",
+            "23KN5A6107",
+            "23KN5A6108",
+          ],
+          B: [
+            "22KN1A6166",
+            "22KN1A6167",
+            "22KN1A6168",
+            "22KN1A6169",
+            "22KN1A6170",
+            "22KN1A6171",
+            "22KN1A6172",
+            "22KN1A6173",
+            "22KN1A6174",
+            "22KN1A6175",
+            "22KN1A6176",
+            "22KN1A6177",
+            "22KN1A6178",
+            "22KN1A6179",
+            "22KN1A6180",
+            "22KN1A6181",
+            "22KN1A6182",
+            "22KN1A6183",
+            "22KN1A6184",
+            "22KN1A6185",
+            "22KN1A6186",
+            "22KN1A6187",
+            "22KN1A6189",
+            "22KN1A6190",
+            "22KN1A6191",
+            "22KN1A6192",
+            "22KN1A6193",
+            "22KN1A6194",
+            "22KN1A6195",
+            "22KN1A6196",
+            "22KN1A6197",
+            "22KN1A6198",
+            "22KN1A6199",
+            "22KN1A61A0",
+            "22KN1A61A1",
+            "22KN1A61A2",
+            "22KN1A61A3",
+            "22KN1A61A4",
+            "22KN1A61A5",
+            "22KN1A61A6",
+            "22KN1A61A7",
+            "22KN1A61A8",
+            "22KN1A61A9",
+            "22KN1A61B0",
+            "22KN1A61B1",
+            "22KN1A61B2",
+            "22KN1A61B3",
+            "22KN1A61B4",
+            "22KN1A61B5",
+            "22KN1A61B6",
+            "22KN1A61B7",
+            "22KN1A61B8",
+            "22KN1A61B9",
+            "22KN1A61C0",
+            "22KN1A61C1",
+            "22KN1A61C2",
+            "22KN1A61C3",
+            "22KN1A61C4",
+            "22KN1A61C5",
+            "22KN1A61C6",
+            "22KN1A61C7",
+            "22KN1A61C8",
+            "23KN5A6109",
+            "23KN5A6110",
+            "23KN5A6111",
+            "23KN5A6112",
+            "23KN5A6113",
+            "23KN5A6114",
+            "23KN5A6115",
+            "23KN5A6116",
+          ],
+        },
+      };
+
+      let attendanceRecords = [];
+      let currentAttendanceType = null;
+      let currentRecordKey = null;
+
+      // Load attendance records from localStorage on page load
+      document.addEventListener("DOMContentLoaded", () => {
+        const storedRecords = localStorage.getItem("attendanceRecords");
+        if (storedRecords) {
+          attendanceRecords = JSON.parse(storedRecords);
+          renderAttendanceRecords();
+        }
+
+        // Register service worker for PWA
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker
+            .register("/sw.js")
+            .then((reg) => {
+              console.log("Service Worker registered:", reg);
+            })
+            .catch((err) => {
+              console.error("Service Worker registration failed:", err);
+            });
+        }
+      });
+
+      // Theme Toggle Logic
+      const themeToggle = document.getElementById("themeToggle");
+      const currentTheme = localStorage.getItem("theme") || "light";
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      themeToggle.textContent = currentTheme === "light" ? "🌙" : "☀️";
+
+      themeToggle.addEventListener("click", () => {
+        const newTheme =
+          document.documentElement.getAttribute("data-theme") === "light"
+            ? "dark"
+            : "light";
+        document.documentElement.setAttribute("data-theme", newTheme);
+        localStorage.setItem("theme", newTheme);
+        themeToggle.textContent = newTheme === "light" ? "🌙" : "☀️";
+      });
+
+      document.getElementById("load").addEventListener("click", () => {
+        const year = document.getElementById("year").value;
+        const section = document.getElementById("section").value;
+        const period = document.getElementById("period").value;
+
+        if (!year || !section || !period) {
+          alert("Please select year, section, and period!");
+          return;
+        }
+
+        // Clear previous selections and attendance type
+        currentAttendanceType = null;
+        const studentsDiv = document.getElementById("students");
+        studentsDiv.innerHTML = "";
+        const studentsListHeader =
+          document.getElementById("studentsListHeader");
+        const studentsContainer = document.getElementById("studentsContainer");
+        studentsContainer.classList.add("hidden");
+
+        // Show the modal to select attendance type
+        const modal = document.getElementById("attendanceModal");
+        modal.style.display = "flex";
+
+        const markPresent = document.getElementById("markPresent");
+        const markAbsent = document.getElementById("markAbsent");
+
+        const handleAttendanceTypeSelection = (attendanceType) => {
+          modal.style.display = "none";
+          currentAttendanceType = attendanceType;
+
+          // Update the header and show the student list
+          studentsListHeader.textContent = `Select ${
+            attendanceType === "present" ? "Presentees" : "Absentees"
+          }`;
+          studentsContainer.classList.remove("hidden");
+
+          // Load the students with full roll numbers
+          const students = studentsData[year][section];
+          students.forEach((roll) => {
+            studentsDiv.innerHTML += `<label class="flex items-center gap-1"><input type="checkbox" value="${roll}"> ${roll}</label>`;
+          });
+        };
+
+        markPresent.onclick = () => handleAttendanceTypeSelection("present");
+        markAbsent.onclick = () => handleAttendanceTypeSelection("absent");
+
+        modal.onclick = (e) => {
+          if (e.target === modal) {
+            modal.style.display = "none";
+          }
+        };
+      });
+
+      document.getElementById("submit").addEventListener("click", () => {
+        const year = document.getElementById("year").value;
+        const section = document.getElementById("section").value;
+        const period = document.getElementById("period").value;
+        const facultyName = document.getElementById("facultyName").value.trim();
+        const subjectName = document.getElementById("subjectName").value.trim();
+
+        if (!year || !section || !period) {
+          alert("Please select year, section, and period!");
+          return;
+        }
+
+        if (!facultyName || !subjectName) {
+          alert("Please enter faculty name and subject name!");
+          return;
+        }
+
+        if (!currentAttendanceType) {
+          alert("Please load students and select an attendance type!");
+          return;
+        }
+
+        const checkboxes = document.querySelectorAll(
+          '#students input[type="checkbox"]'
+        );
+        const checkedRolls = [];
+        checkboxes.forEach((cb) => {
+          if (cb.checked) checkedRolls.push(cb.value);
+        });
+
+        const students = studentsData[year][section];
+        let selectedRolls, unselectedRolls;
+
+        if (currentAttendanceType === "present") {
+          selectedRolls = checkedRolls;
+          unselectedRolls = students.filter((r) => !checkedRolls.includes(r));
+        } else {
+          unselectedRolls = checkedRolls;
+          selectedRolls = students.filter((r) => !checkedRolls.includes(r));
+        }
+
+        const recordKey = `${year}-${section}-${period}`;
+        const existingRecordIndex = attendanceRecords.findIndex(
+          (record) => record.key === recordKey
+        );
+
+        if (existingRecordIndex !== -1) {
+          attendanceRecords.splice(existingRecordIndex, 1);
+        }
+
+        const newRecord = {
+          key: recordKey,
+          year,
+          section,
+          period,
+          selected: selectedRolls,
+          unselected: unselectedRolls,
+          facultyName,
+          subjectName,
+        };
+        attendanceRecords.push(newRecord);
+
+        // Save to localStorage
+        localStorage.setItem(
+          "attendanceRecords",
+          JSON.stringify(attendanceRecords)
+        );
+
+        renderAttendanceRecords();
+
+        // Clear the student list and attendance type after submission
+        document.getElementById("students").innerHTML = "";
+        document.getElementById("studentsContainer").classList.add("hidden");
+        currentAttendanceType = null;
+      });
+
+      function renderAttendanceRecords() {
+        const resultsDiv = document.getElementById("results");
+        resultsDiv.innerHTML = "";
+
+        attendanceRecords.forEach((record) => {
+          const totalStudents =
+            studentsData[record.year][record.section].length;
+          const headcount = record.selected.length; // Today's headcount (present students)
+
+          const resultHTML = `
+      <div class="result-section p-4 mb-4 rounded-lg" id="result-${record.key}">
+        <button class="delete-btn" data-key="${
+          record.key
+        }" aria-label="Delete Attendance Record">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+          </svg>
+        </button>
+        <h3 class="text-base font-medium text-primary mb-2">${
+          record.year
+        } Year - Section ${record.section} - ${record.period} Period</h3>
+        <p class="text-sm text-primary mb-3">Total students in ${
+          record.year
+        } Year, Section ${
+            record.section
+          } are ${totalStudents} and <span class="headcount-highlight">headcount ${headcount}</span></p>
+        <div class="selected mb-3">
+          <div class="flex justify-between items-center">
+            <strong class="text-primary font-semibold">Presentees (${
+              record.selected.length
+            }):</strong>
+            <button class="btn btn-secondary hide-btn" data-target="selected-${
+              record.key
+            }">Hide Presentees</button>
+          </div>
+          <table class="attendance-table" id="selected-${record.key}">
+            <tbody>
+              ${createTableRows(record.selected, 3)}
+            </tbody>
+          </table>
+        </div>
+        <div class="unselected mb-3">
+          <div class="flex justify-between items-center">
+            <strong class="text-primary font-semibold">Absentees (${
+              record.unselected.length
+            }):</strong>
+            <button class="btn btn-secondary hide-btn" data-target="unselected-${
+              record.key
+            }">Hide Absentees</button>
+          </div>
+          <table class="attendance-table" id="unselected-${record.key}">
+            <tbody>
+              ${createTableRows(record.unselected, 3)}
+            </tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button class="add-students-btn btn btn-primary" data-key="${
+            record.key
+          }">Add Students</button>
+          <button class="delete-students-btn btn btn-delete" data-key="${
+            record.key
+          }">Delete Students</button>
+          <button class="retake-btn btn btn-retake" data-key="${
+            record.key
+          }">Retake Attendance</button>
+          <button class="download-image-btn btn btn-image" data-key="${
+            record.key
+          }">Download as Image</button>
+        </div>
+      </div>
+    `;
+          resultsDiv.innerHTML += resultHTML;
+        });
+
+        attachEventListeners();
+        attachHideButtons();
+      }
+
+      function createTableRows(rolls, columns) {
+        let rowsHtml = "";
+        for (let i = 0; i < rolls.length; i += columns) {
+          rowsHtml += "<tr>";
+          for (let j = 0; j < columns; j++) {
+            const index = i + j;
+            if (index < rolls.length) {
+              rowsHtml += `<td>${rolls[index]}</td>`;
+            } else {
+              rowsHtml += "<td></td>"; // Empty cell to maintain 3 columns
+            }
+          }
+          rowsHtml += "</tr>";
+        }
+        return rowsHtml;
+      }
+
+      function attachEventListeners() {
+        // Delete Attendance Record
+        document.querySelectorAll(".delete-btn").forEach((btn) => {
+          btn.onclick = () => {
+            const recordKey = btn.getAttribute("data-key");
+            const recordIndex = attendanceRecords.findIndex(
+              (record) => record.key === recordKey
+            );
+            if (recordIndex !== -1) {
+              attendanceRecords.splice(recordIndex, 1);
+              localStorage.setItem(
+                "attendanceRecords",
+                JSON.stringify(attendanceRecords)
+              );
+              renderAttendanceRecords();
+            }
+          };
+        });
+
+        // Retake Attendance
+        document.querySelectorAll(".retake-btn").forEach((btn) => {
+          btn.onclick = () => {
+            const recordKey = btn.getAttribute("data-key");
+            const [year, section, period] = recordKey.split("-");
+
+            const recordIndex = attendanceRecords.findIndex(
+              (record) => record.key === recordKey
+            );
+            if (recordIndex !== -1) {
+              attendanceRecords.splice(recordIndex, 1);
+              localStorage.setItem(
+                "attendanceRecords",
+                JSON.stringify(attendanceRecords)
+              );
+            }
+
+            document.getElementById("year").value = year;
+            document.getElementById("section").value = section;
+            document.getElementById("period").value = period;
+
+            const studentsDiv = document.getElementById("students");
+            studentsDiv.innerHTML = "";
+            document
+              .getElementById("studentsContainer")
+              .classList.add("hidden");
+            currentAttendanceType = null;
+
+            const modal = document.getElementById("attendanceModal");
+            modal.style.display = "flex";
+          };
+        });
+
+        // Add Students
+        document.querySelectorAll(".add-students-btn").forEach((btn) => {
+          btn.onclick = () => {
+            const recordKey = btn.getAttribute("data-key");
+            currentRecordKey = recordKey;
+            const record = attendanceRecords.find((r) => r.key === recordKey);
+            const [year, section, period] = recordKey.split("-");
+
+            const modal = document.getElementById("addStudentsModal");
+            const modalTitle = document.getElementById("addStudentsModalTitle");
+            const addStudentsList = document.getElementById("addStudentsList");
+            addStudentsList.innerHTML = "";
+
+            modalTitle.textContent = `Add Students for ${year} Year - Section ${section} - ${period} Period`;
+
+            // Show only students who are currently marked as absent
+            const availableStudents = studentsData[year][section].filter(
+              (roll) => !record.selected.includes(roll)
+            );
+
+            if (availableStudents.length === 0) {
+              addStudentsList.innerHTML =
+                '<p class="text-primary">No more students available to add.</p>';
+              document
+                .getElementById("submitAddStudents")
+                .classList.add("hidden");
+            } else {
+              availableStudents.forEach((roll) => {
+                addStudentsList.innerHTML += `<label class="flex items-center gap-1"><input type="checkbox" value="${roll}"> ${roll}</label>`;
+              });
+              document
+                .getElementById("submitAddStudents")
+                .classList.remove("hidden");
+            }
+
+            modal.style.display = "flex";
+          };
+        });
+
+        // Delete Students
+        document.querySelectorAll(".delete-students-btn").forEach((btn) => {
+          btn.onclick = () => {
+            const recordKey = btn.getAttribute("data-key");
+            currentRecordKey = recordKey;
+            const record = attendanceRecords.find((r) => r.key === recordKey);
+            const [year, section, period] = recordKey.split("-");
+
+            const modal = document.getElementById("deleteStudentsModal");
+            const modalTitle = document.getElementById(
+              "deleteStudentsModalTitle"
+            );
+            const deleteStudentsList =
+              document.getElementById("deleteStudentsList");
+            deleteStudentsList.innerHTML = "";
+
+            modalTitle.textContent = `Delete Students for ${year} Year - Section ${section} - ${period} Period`;
+
+            // Show only students who are currently marked as present
+            const deletableStudents = record.selected;
+
+            if (deletableStudents.length === 0) {
+              deleteStudentsList.innerHTML =
+                '<p class="text-primary">No students available to delete.</p>';
+              document
+                .getElementById("submitDeleteStudents")
+                .classList.add("hidden");
+            } else {
+              deletableStudents.forEach((roll) => {
+                deleteStudentsList.innerHTML += `<label class="flex items-center gap-1"><input type="checkbox" value="${roll}"> ${roll}</label>`;
+              });
+              document
+                .getElementById("submitDeleteStudents")
+                .classList.remove("hidden");
+            }
+
+            modal.style.display = "flex";
+          };
+        });
+
+        // Download as Image
+        document.querySelectorAll(".download-image-btn").forEach((btn) => {
+          btn.onclick = () => {
+            const recordKey = btn.getAttribute("data-key");
+            downloadAsImage(recordKey);
+          };
+        });
+      }
+
+      function attachHideButtons() {
+        document.querySelectorAll(".hide-btn").forEach((btn) => {
+          btn.onclick = () => {
+            const targetId = btn.getAttribute("data-target");
+            const targetElement = document.getElementById(targetId);
+            if (targetElement) {
+              targetElement.classList.toggle("hide-section");
+              btn.textContent = targetElement.classList.contains("hide-section")
+                ? "Show"
+                : "Hide " +
+                  (targetId.startsWith("selected")
+                    ? "Presentees"
+                    : "Absentees");
+            }
+          };
+        });
+      }
+
+      // Handle Add Students Submission
+      document
+        .getElementById("submitAddStudents")
+        .addEventListener("click", () => {
+          const addStudentsList = document.getElementById("addStudentsList");
+          const checkboxes = addStudentsList.querySelectorAll(
+            'input[type="checkbox"]'
+          );
+          const addedStudents = [];
+          checkboxes.forEach((cb) => {
+            if (cb.checked) addedStudents.push(cb.value);
+          });
+
+          const record = attendanceRecords.find(
+            (r) => r.key === currentRecordKey
+          );
+          if (record) {
+            // Add students to Presentees (selected)
+            record.selected = [...record.selected, ...addedStudents];
+            // Remove added students from Absentees (unselected)
+            record.unselected = record.unselected.filter(
+              (roll) => !addedStudents.includes(roll)
+            );
+
+            // Update localStorage
+            localStorage.setItem(
+              "attendanceRecords",
+              JSON.stringify(attendanceRecords)
+            );
+
+            renderAttendanceRecords();
+          }
+
+          document.getElementById("addStudentsModal").style.display = "none";
+        });
+
+      document
+        .getElementById("cancelAddStudents")
+        .addEventListener("click", () => {
+          document.getElementById("addStudentsModal").style.display = "none";
+        });
+
+      document.getElementById("addStudentsModal").onclick = (e) => {
+        if (e.target === document.getElementById("addStudentsModal")) {
+          document.getElementById("addStudentsModal").style.display = "none";
+        }
+      };
+
+      // Handle Delete Students Submission
+      document
+        .getElementById("submitDeleteStudents")
+        .addEventListener("click", () => {
+          const deleteStudentsList =
+            document.getElementById("deleteStudentsList");
+          const checkboxes = deleteStudentsList.querySelectorAll(
+            'input[type="checkbox"]'
+          );
+          const deletedStudents = [];
+          checkboxes.forEach((cb) => {
+            if (cb.checked) deletedStudents.push(cb.value);
+          });
+
+          const record = attendanceRecords.find(
+            (r) => r.key === currentRecordKey
+          );
+          if (record) {
+            // Remove students from Presentees (selected)
+            record.selected = record.selected.filter(
+              (roll) => !deletedStudents.includes(roll)
+            );
+            // Add deleted students to Absentees (unselected)
+            record.unselected = [...record.unselected, ...deletedStudents];
+
+            // Update localStorage
+            localStorage.setItem(
+              "attendanceRecords",
+              JSON.stringify(attendanceRecords)
+            );
+
+            renderAttendanceRecords();
+          }
+
+          document.getElementById("deleteStudentsModal").style.display = "none";
+        });
+
+      document
+        .getElementById("cancelDeleteStudents")
+        .addEventListener("click", () => {
+          document.getElementById("deleteStudentsModal").style.display = "none";
+        });
+
+      document.getElementById("deleteStudentsModal").onclick = (e) => {
+        if (e.target === document.getElementById("deleteStudentsModal")) {
+          document.getElementById("deleteStudentsModal").style.display = "none";
+        }
+      };
+
+      function downloadAsImage(recordKey) {
+        const record = attendanceRecords.find((r) => r.key === recordKey);
+        const element = document.getElementById(`result-${record.key}`);
+        if (!element) return;
+
+        // Create a temporary container to include faculty name and subject name
+        const tempContainer = document.createElement("div");
+        tempContainer.style.position = "absolute";
+        tempContainer.style.left = "-9999px";
+        tempContainer.style.top = "0";
+        tempContainer.style.width = element.offsetWidth + "px";
+
+        const header = document.createElement("div");
+        header.className = "image-header";
+        header.innerHTML = `
+    <p><strong>Faculty:</strong> ${record.facultyName || "N/A"}</p>
+    <p><strong>Subject:</strong> ${record.subjectName || "N/A"}</p>
+  `;
+
+        const elementClone = element.cloneNode(true);
+        tempContainer.appendChild(header);
+        tempContainer.appendChild(elementClone);
+        document.body.appendChild(tempContainer);
+
+        html2canvas(tempContainer, {
+          scale: 6,
+          useCORS: true,
+          backgroundColor:
+            document.documentElement.getAttribute("data-theme") === "dark"
+              ? "#2d3748"
+              : "#f0fdf4",
+          logging: false,
+          letterRendering: true,
+        })
+          .then((canvas) => {
+            document.body.removeChild(tempContainer);
+
+            const imgData = canvas.toDataURL("image/png", 1.0);
+            const link = document.createElement("a");
+            link.href = imgData;
+            const currentDate = new Date().toISOString().split("T")[0];
+            const filename = `Attendance_${record.year}_${
+              record.section
+            }_${record.period.replace(" ", "_")}_${currentDate}.png`;
+            link.download = filename;
+            link.click();
+
+            // Show notification with link to view
+            showDownloadNotification(imgData, filename);
+          })
+          .catch((err) => {
+            console.error("Error generating image:", err);
+            alert("Failed to generate image. Please try again.");
+            document.body.removeChild(tempContainer);
+          });
+      }
+
+      function downloadOverallPDF() {
+        if (attendanceRecords.length === 0) {
+          alert("No attendance records available to download.");
+          return;
+        }
+
+        const doc = new jsPDF();
+        const margin = 10;
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const colCount = 6;
+        const colWidth =
+          (pageWidth - 2 * margin - (colCount - 1) * 2) / colCount;
+        const rowHeight = 6;
+        let y = margin + 10;
+
+        const drawTable = (rolls, title, startY) => {
+          if (rolls.length === 0) {
+            doc.setFontSize(9);
+            doc.setFont("helvetica", "bold");
+            doc.text(`${title} (${rolls.length}):`, margin, startY);
+            return startY + 8;
+          }
+
+          doc.setFontSize(9);
+          doc.setFont("helvetica", "bold");
+          doc.text(`${title} (${rolls.length}):`, margin, startY);
+          let currentY = startY + 6;
+
+          const rows = Math.ceil(rolls.length / colCount);
+          for (let row = 0; row < rows; row++) {
+            if (currentY + rowHeight > pageHeight - margin) {
+              doc.addPage();
+              currentY = margin;
+            }
+
+            for (let col = 0; col < colCount; col++) {
+              const index = row * colCount + col;
+              if (index >= rolls.length) break;
+
+              const x = margin + col * (colWidth + 2);
+              const roll = rolls[index];
+
+              doc.setLineWidth(0.1);
+              doc.rect(x, currentY, colWidth, rowHeight);
+
+              doc.setFontSize(8);
+              doc.setFont("helvetica", "normal");
+              doc.text(roll, x + 2, currentY + rowHeight - 1.5);
+            }
+            currentY += rowHeight;
+          }
+          return currentY + 4;
+        };
+
+        doc.setFontSize(12);
+        doc.setFont("helvetica", "bold");
+        doc.text("Overall Attendance Report", margin, y);
+        y += 8;
+
+        doc.setFontSize(8);
+        doc.setFont("helvetica", "normal");
+        doc.text(
+          `Generated on: ${new Date().toLocaleString("en-US", {
+            timeZone: "Asia/Kolkata",
+          })}`,
+          margin,
+          y
+        );
+        y += 8;
+
+        attendanceRecords.forEach((record) => {
+          if (y > pageHeight - margin - 20) {
+            doc.addPage();
+            y = margin;
+          }
+
+          doc.setFontSize(9);
+          doc.setFont("helvetica", "normal");
+          doc.text(`Faculty: ${record.facultyName || "N/A"}`, margin, y);
+          y += 5;
+          doc.text(`Subject: ${record.subjectName || "N/A"}`, margin, y);
+          y += 6;
+
+          doc.setFontSize(10);
+          doc.setFont("helvetica", "bold");
+          doc.text(
+            `${record.year} Year - Section ${record.section} - ${record.period} Period`,
+            margin,
+            y
+          );
+          y += 6;
+
+          y = drawTable(record.selected, "Presentees", y);
+          y = drawTable(record.unselected, "Absentees", y);
+
+          y += 5;
+        });
+
+        const currentDate = new Date().toISOString().split("T")[0];
+        let periodForFilename = "";
+        if (attendanceRecords.length > 0) {
+          const lastRecord = attendanceRecords[attendanceRecords.length - 1];
+          periodForFilename = lastRecord.period.replace(" ", "_");
+        } else {
+          const selectedPeriod = document.getElementById("period").value;
+          periodForFilename = selectedPeriod
+            ? selectedPeriod.replace(" ", "_")
+            : "No_Period";
+        }
+        const filename = `Overall_Attendance_${currentDate}_${periodForFilename}.pdf`;
+        const pdfData = doc.output("blob");
+        const pdfUrl = URL.createObjectURL(pdfData);
+        doc.save(filename);
+
+        // Show notification with link to view
+        showDownloadNotification(pdfUrl, filename);
+      }
+
+      function showDownloadNotification(fileUrl, filename) {
+        const notification = document.getElementById("downloadNotification");
+        const downloadLink = document.getElementById("downloadLink");
+        downloadLink.href = fileUrl;
+        notification.style.display = "block";
+
+        // Auto-hide after 5 seconds
+        setTimeout(() => {
+          notification.style.display = "none";
+          URL.revokeObjectURL(fileUrl); // Clean up
+        }, 5000);
+      }
+    </script>
+  </body>
+</html>
